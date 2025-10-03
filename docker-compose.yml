@@ -230,7 +230,7 @@ services:
       - knetwork
 
   consul:
-    image: consul:latest
+    image: hashicorp/consul:latest
     hostname: consul
     container_name: consul
     ports:
