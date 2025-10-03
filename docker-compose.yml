@@ -1,4 +1,3 @@
-version: "3.3"
 networks:
   knetwork:
     driver: bridge
@@ -39,23 +38,6 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
       KAFKA_CREATE_TOPICS_ENABLE: 1
-    networks:
-      - knetwork
-
-  kadmin:
-    image: kadmin:0.0.2
-    hostname: kadmin
-    container_name: kadmin
-    depends_on:
-      - zookeeper
-      - kafka1
-      - kafka2
-      - kafka3
-      - kafka4
-    environment:
-      - BOOTSTRAP_SERVER=kafka1:29092,kafka2:29092,kafka3:29092,kafka4:29092
-      - TOPICS=poc.topic,test,poc.topic.reply
-    # network_mode: bridge
     networks:
       - knetwork
 
@@ -227,24 +209,6 @@ services:
       - grafana_data:/var/lib/grafana
     depends_on:
       - prometheus
-    networks:
-      - knetwork
-
-  mongo-es-connector:
-    image: mongo-es-connector:0.0.0
-    hostname: mongo-es-connector
-    container_name: mongo-es-connector
-    depends_on:
-      - zookeeper
-      - kafka1
-      - kadmin
-    environment:
-      - MONGODB_URI=mongodb+srv://engineering-team:bLpJ9EGukKIiE8sL@cluster0.fibrk.mongodb.net/
-      - KAFKA_BOOTSTRAP_SERVERS=kafka1:29092
-      - CONTENT_SERVICE_NAME=user
-      - INDEX_NAME=test-index
-      - ES_CLOUD_ID=Kampd-search:YXAtc291dGhlYXN0LTEuYXdzLmZvdW5kLmlvOjQ0MyQzMzZiNWRhN2Y3NWU0ODQ0OTQxZDE5NTU0OGJmOTRiYiQ0MjJlOWM0YzU2N2E0N2Q0OWRjZTA1YzUzYzIwNTQ0Mg==
-      - ES_API_KEY=
     networks:
       - knetwork
 
