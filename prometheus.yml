@@ -1,0 +1,38 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Wire cluster nodes
+  - job_name: 'wire-nodes'
+    static_configs:
+      - targets:
+          - 'wire-node1:8081'
+          - 'wire-node2:8082'
+          - 'wire-node3:8083'
+
+  # Elasticsearch
+  - job_name: 'elasticsearch'
+    static_configs:
+      - targets: ['elasticsearch:9200']
+
+  # PostgreSQL (requires postgres_exporter to be added)
+  # Uncomment when postgres_exporter is configured
+  # - job_name: 'postgres'
+  #   static_configs:
+  #     - targets: ['postgres-exporter:9187']
+
+  # Kafka (requires JMX exporter to be configured)
+  # Uncomment when Kafka JMX exporters are configured
+  # - job_name: 'kafka'
+  #   static_configs:
+  #     - targets:
+  #         - 'kafka1:7071'
+  #         - 'kafka2:7071'
+  #         - 'kafka3:7071'
+  #         - 'kafka4:7071'

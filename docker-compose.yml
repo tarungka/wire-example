@@ -1,0 +1,255 @@
+version: "3.3"
+networks:
+  knetwork:
+    driver: bridge
+
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.0.1
+    hostname: zookeeper
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    # network_mode: "host"
+    networks:
+      - knetwork
+
+  kafka1:
+    image: confluentinc/cp-server:7.0.1
+    hostname: kafka1
+    container_name: kafka1
+    # network_mode: "host"
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka1:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_CONFLUENT_LICENSE_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_CONFLUENT_BALANCER_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_CREATE_TOPICS_ENABLE: 1
+    networks:
+      - knetwork
+
+  kadmin:
+    image: kadmin:0.0.2
+    hostname: kadmin
+    container_name: kadmin
+    depends_on:
+      - zookeeper
+      - kafka1
+      - kafka2
+      - kafka3
+      - kafka4
+    environment:
+      - BOOTSTRAP_SERVER=kafka1:29092,kafka2:29092,kafka3:29092,kafka4:29092
+      - TOPICS=poc.topic,test,poc.topic.reply
+    # network_mode: bridge
+    networks:
+      - knetwork
+
+  kafka2:
+    image: confluentinc/cp-server:7.0.1
+    hostname: kafka2
+    container_name: kafka2
+    depends_on:
+      - zookeeper
+    ports:
+      - "29093:9092"
+      - "29094:29092"
+    environment:
+      KAFKA_BROKER_ID: 2
+      KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka2:29092,PLAINTEXT_HOST://localhost:29093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_CONFLUENT_LICENSE_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_CONFLUENT_BALANCER_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_CREATE_TOPICS_ENABLE: 1
+    networks:
+      - knetwork
+
+  kafka3:
+    image: confluentinc/cp-server:7.0.1
+    hostname: kafka3
+    container_name: kafka3
+    depends_on:
+      - zookeeper
+    ports:
+      - "29095:9092"
+      - "29096:29092"
+    environment:
+      KAFKA_BROKER_ID: 3
+      KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka3:29092,PLAINTEXT_HOST://localhost:29095
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_CONFLUENT_LICENSE_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_CONFLUENT_BALANCER_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_CREATE_TOPICS_ENABLE: 1
+    networks:
+      - knetwork
+
+  kafka4:
+    image: confluentinc/cp-server:7.0.1
+    hostname: kafka4
+    container_name: kafka4
+    depends_on:
+      - zookeeper
+    ports:
+      - "29097:9092"
+      - "29098:29092"
+    environment:
+      KAFKA_BROKER_ID: 4
+      KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka4:29092,PLAINTEXT_HOST://localhost:29097
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_CONFLUENT_LICENSE_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_CONFLUENT_BALANCER_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_CREATE_TOPICS_ENABLE: 1
+    networks:
+      - knetwork
+
+  postgres:
+    image: postgres:15-alpine
+    hostname: postgres
+    container_name: postgres
+    ports:
+      - "25432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: wiredb
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - knetwork
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    hostname: elasticsearch
+    container_name: elasticsearch
+    ports:
+      - "29200:9200"
+      - "29300:9300"
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    networks:
+      - knetwork
+
+  wire-node1:
+    image: wire/wire:latest
+    hostname: wire-node1
+    container_name: wire-node1
+    command: [ "--raft-addr", "wire-node1:4002", "--raft-adv-addr", "wire-node1:4002", "--raft-dir", "./raft_db1", "--node-id", "node1", "--http-addr", "wire-node1:8081", "--debug" ]
+    ports:
+      - "20081:8081"
+      - "24002:4002"
+    networks:
+      - knetwork
+
+  wire-node2:
+    image: wire/wire:latest
+    hostname: wire-node2
+    container_name: wire-node2
+    command: [ "--raft-addr", "wire-node2:4002", "--raft-adv-addr", "wire-node2:4002", "--raft-dir", "./raft_db2", "--node-id", "node2", "--http-addr", "wire-node2:8082", "--join", "wire-node1:4002,wire-node3:4002", "--join-attempts", "5", "--bootstrap-expect", "0", "--debug" ]
+    ports:
+      - "20082:8082"
+      - "24003:4002"
+    depends_on:
+      - wire-node1
+    networks:
+      - knetwork
+
+  wire-node3:
+    image: wire/wire:latest
+    hostname: wire-node3
+    container_name: wire-node3
+    command: [ "--raft-addr", "wire-node3:4002", "--raft-adv-addr", "wire-node3:4002", "--raft-dir", "./raft_db3", "--node-id", "node3", "--http-addr", "wire-node3:8083", "--join", "wire-node1:4002,wire-node2:4002", "--join-attempts", "5", "--bootstrap-expect", "0", "--debug" ]
+    ports:
+      - "20083:8083"
+      - "24004:4002"
+    depends_on:
+      - wire-node1
+    networks:
+      - knetwork
+
+  prometheus:
+    image: prom/prometheus:latest
+    hostname: prometheus
+    container_name: prometheus
+    ports:
+      - "29090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - knetwork
+
+  grafana:
+    image: grafana/grafana:latest
+    hostname: grafana
+    container_name: grafana
+    ports:
+      - "23000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - knetwork
+
+  mongo-es-connector:
+    image: mongo-es-connector:0.0.0
+    hostname: mongo-es-connector
+    container_name: mongo-es-connector
+    depends_on:
+      - zookeeper
+      - kafka1
+      - kadmin
+    environment:
+      - MONGODB_URI=mongodb+srv://engineering-team:bLpJ9EGukKIiE8sL@cluster0.fibrk.mongodb.net/
+      - KAFKA_BOOTSTRAP_SERVERS=kafka1:29092
+      - CONTENT_SERVICE_NAME=user
+      - INDEX_NAME=test-index
+      - ES_CLOUD_ID=Kampd-search:YXAtc291dGhlYXN0LTEuYXdzLmZvdW5kLmlvOjQ0MyQzMzZiNWRhN2Y3NWU0ODQ0OTQxZDE5NTU0OGJmOTRiYiQ0MjJlOWM0YzU2N2E0N2Q0OWRjZTA1YzUzYzIwNTQ0Mg==
+      - ES_API_KEY=
+    networks:
+      - knetwork
+
+volumes:
+  postgres_data:
+  es_data:
+  prometheus_data:
+  grafana_data:
